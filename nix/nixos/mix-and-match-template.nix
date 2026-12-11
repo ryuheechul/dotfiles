@@ -49,6 +49,7 @@ username:
     # services
     ./recipes/resolved.nix
     ./recipes/networkd.nix
+    ./recipes/eth-bridge.nix
     # ./recipes/keyd-hardware-mac.nix # alternative to keyd-hardware-pc.nix on Mac hardware
     ./recipes/keyd-hardware-pc.nix
     ./recipes/keyd-guest.nix
