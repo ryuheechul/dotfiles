@@ -62,7 +62,8 @@ function show () {
 
 # use help like man
 function help () {
-  show "$@" --help
+  # since some CLIs print help as stderr
+  "$@" --help 2>&1 | less
 }
 
 # # quickly jump via fsad - https://github.com/junegunn/fzf/wiki/examples#with-fasd-1
