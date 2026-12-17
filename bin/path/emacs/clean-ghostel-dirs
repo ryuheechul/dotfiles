@@ -1,0 +1,198 @@
+#!/usr/bin/env nu
+
+# Remove leftover ghostel temp dirs from $HOME (`ghostel-XXXXXX' and
+# `ghostel-tinfo-XXXXXX' - see ghostel's `ghostel--setup-remote-integration'
+# and `ghostel--push-remote-terminfo', and
+# https://dakra.github.io/ghostel/#orgd78d1b3 "Option 1: Automatic injection").
+#
+# Lists which dirs will be removed and which will be kept (with the reason)
+# and asks for confirmation before deleting anything.
+#
+#   -n, --dry-run  only print the list
+#   -y, --yes      skip the prompt (required when stdin is not a terminal)
+#   -h, --help     show flags
+#
+# Only exact 6-char make-temp-file names owned by you are considered, dirs
+# modified in the last 24h or referenced by a live process (`ps -l' cwd /
+# environment) are kept, and anything whose contents do not look like
+# ghostel's own (zsh `.zshenv' + zwc cache, terminfo x/78/g/67 trees) is
+# kept too.
+
+const name_re = '^ghostel-(tinfo-)?[A-Za-z0-9]{6}$'
+# zsh's ZDOTDIR shim plus its compiled cache files; bash/fish/nu create
+# plain temp files (`ghostel-XXXXXX.bash' etc), not dirs, so they never
+# show up in here
+const zdotdir_entries_re = '^(\.zshenv|\.zshenv\.zwc|\.zshenv\.zwc\.old|\.zshenv\.zwc\.[0-9]+)$'
+const tinfo_subdirs = { x: 'xterm-ghostty', '78': 'xterm-ghostty', g: 'ghostty', '67': 'ghostty' }
+
+def dir-entries [dir: string] {
+  try { ls -a $dir | get name | each {|n| $n | path basename } } catch { [] }
+}
+
+# relative paths up to depth 2, for display
+def dir-tree [dir: string] {
+  dir-entries $dir | each {|base|
+    if ($dir | path join $base | path type) == dir {
+      let sub = (dir-entries ($dir | path join $base))
+      if ($sub | is-empty) { $"($base)/" } else { $sub | each {|f| $"($base)/($f)" } }
+    } else { $base }
+  } | flatten
+}
+
+def contents-desc [dir: string] {
+  let tree = (dir-tree $dir)
+  if ($tree | is-empty) { 'empty' } else { $tree | str join ', ' }
+}
+
+# only the contents ghostel itself writes: zsh's ZDOTDIR shim + zwc cache,
+# or the pushed terminfo trees (x/78 -> xterm-ghostty, g/67 -> ghostty)
+def contents-ok [dir: string] {
+  let entries = (dir-entries $dir)
+  if ($dir | path basename) =~ '^ghostel-tinfo-' {
+    $entries | all {|n|
+      let sub = ($dir | path join $n)
+      let expected = ($tinfo_subdirs | get -o $n)
+      if ($expected == null) or (($sub | path type) != dir) {
+        false
+      } else {
+        (dir-entries $sub) | all {|f| $f == $expected }
+      }
+    }
+  } else {
+    $entries | all {|n| $n =~ $zdotdir_entries_re }
+  }
+}
+
+# nu's built-in `ps -l' carries every process's cwd and environment;
+# refuse to run when this nu doesn't expose them (rather than risk deleting
+# a live session's dir)
+def check-probe [] {
+  let me = (ps -l | where pid == $nu.pid | first 1)
+  if (($me.cwd | default '' | to text | is-empty) or ($me.environment | default [] | to text | is-empty)) {
+    print -e 'refusing to run: `ps -l` cannot read process cwd/environment'
+    exit 1
+  }
+}
+
+def dir-in-use [dir: string, procs: list] {
+  $procs | any {|p|
+    let cwd = ($p.cwd | default '' | to text)
+    let environment = ($p.environment | default [] | to text)
+    ($cwd | str contains $dir) or ($environment | str contains $dir)
+  }
+}
+
+# refuse anything but an existing, non-root absolute $HOME
+def check-home [] {
+  let home = ($env.HOME? | default '')
+  if ($home | is-empty) or ($home == '/') or (not ($home | str starts-with '/')) or (not ($home | path exists)) {
+    print -e 'refusing to run: HOME must be an existing absolute path other than /'
+    exit 1
+  }
+  $home
+}
+
+def classify [e: record, procs: list, user: string, cutoff: datetime] {
+  let dir = $e.name
+  let basic = if $e.type == symlink {
+    ['symlink, not a plain directory']
+  } else if $e.type != dir {
+    ['not a directory']
+  } else if $e.user != $user {
+    [$"not owned by ($user)"]
+  } else {
+    []
+  }
+  if ($basic | is-not-empty) {
+    return { dir: $dir, removable: false, lines: $basic }
+  }
+
+  let mtime = ($e.modified | format date '%Y-%m-%d %H:%M')
+  let keep = (
+    (if (contents-ok $dir) { [] } else { [$"unexpected contents: (contents-desc $dir)"] })
+    | append (if ($e.modified > $cutoff) { [$"modified within the last 24h, ($mtime)"] } else { [] })
+    | append (if (dir-in-use $dir $procs) { ['referenced by a live process'] } else { [] })
+  )
+  if ($keep | is-not-empty) {
+    { dir: $dir, removable: false, lines: $keep }
+  } else {
+    {
+      dir: $dir
+      removable: true
+      lines: [
+        'no live process references it'
+        $"last modified ($mtime), older than 24h"
+        $"contents: (contents-desc $dir)"
+      ]
+    }
+  }
+}
+
+def collect-candidates [home: string] {
+  let user = (^id -un | str trim)
+  let cutoff = ((date now) - 1day)
+  let procs = (ps -l)
+  ls -la $home
+  | where {|e| ($e.name | path basename) =~ $name_re }
+  | each {|e| classify $e $procs $user $cutoff }
+}
+
+def print-section [title: string, items] {
+  print ""
+  if ($items | is-empty) {
+    print $"($title): none"
+    return
+  }
+  print $"($title) \(($items | length)\):"
+  for c in $items {
+    print $"  ($c.dir)"
+    for line in $c.lines { print $"    - ($line)" }
+  }
+}
+
+# ask before deleting; refuses when stdin is not a terminal
+def confirm [count: int] {
+  if not (is-terminal --stdin) {
+    print -e 'refusing to remove without confirmation: stdin is not a terminal (use --yes)'
+    exit 1
+  }
+  let reply = (try { input $"Remove these ($count) directories? [y/N] " } catch { '' })
+  $reply in [y Y yes YES]
+}
+
+def remove-dirs [remove: list] {
+  for c in $remove {
+    rm -rf -- $c.dir
+    print $"removed: ($c.dir)"
+  }
+}
+
+def main [
+  --dry-run (-n) # only print the list, do not prompt or remove
+  --yes (-y) # do not prompt (for non-interactive use)
+] {
+  let home = (check-home)
+  check-probe
+  let candidates = (collect-candidates $home)
+
+  if ($candidates | is-empty) {
+    print $"No ghostel temp directories found under ($home)"
+    return
+  }
+
+  let remove = ($candidates | where removable)
+  let keep = ($candidates | where {|c| not $c.removable})
+
+  print $"Leftover ghostel temp directories under ($home):"
+  print-section 'To remove' $remove
+  print-section 'To keep' $keep
+
+  if ($remove | is-empty) or $dry_run { return }
+  if not $yes and not (confirm ($remove | length)) {
+    print 'aborted, nothing removed'
+    return
+  }
+
+  remove-dirs $remove
+  print $"Done \(removed: ($remove | length), kept: ($keep | length)\)"
+}

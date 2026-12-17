@@ -32,6 +32,14 @@
 ;; still sources the real ~/.zshenv first. zsh-only - the only login shell
 ;; on the remotes here; ../../../shell/source.zsh's tramp branch documents
 ;; this variable
+;;
+;; these remote temp paths pile up in $HOME (incl. the local one via
+;; `/ssh:localhost:'): each remote spawn writes `ghostel-XXXXXX' /
+;; `ghostel-tinfo-XXXXXX' temp paths into the remote $HOME and ghostel only
+;; cleans them on `kill-buffer-hook', so a hard-killed Emacs or a failed
+;; spawn/cleanup leaves them behind. ../../../../../bin/path/emacs/clean-ghostel-dirs
+;; cleans them up (see its header). docs, Option 1 "Automatic injection":
+;; https://dakra.github.io/ghostel/#orgd78d1b3
 (setq ghostel-tramp-shell-integration '(zsh))
 
 ;; NOTE: zellij deadlocks the native PTY reader (upstream ghostel bug) - it is
