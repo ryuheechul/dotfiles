@@ -41,10 +41,10 @@
         "homepage": "",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "41e143a332d8",
-        "sha256": "0vk5h5fzbf874anag24blw9j1zp1rpjcf2w5a67msq6kwpwfqynz",
+        "rev": "89db5ee865db",
+        "sha256": "0v6i55s4hd66g4h2nh47w863wzwl4bss5gsppr8z6jpapairq1hr",
         "type": "tarball",
-        "url": "https://github.com/NixOS/nixpkgs/archive/41e143a332d8.tar.gz",
+        "url": "https://github.com/NixOS/nixpkgs/archive/89db5ee865db.tar.gz",
         "url_template": "https://github.com/<owner>/<repo>/archive/<rev>.tar.gz"
     },
     "nixpkgs-stable-darwin": {
