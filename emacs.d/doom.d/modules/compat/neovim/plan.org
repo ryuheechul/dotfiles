@@ -27,7 +27,7 @@ daily-use payoff stays in neovim land (see [[*Not porting (deliberately)][not po
 | home                        | concern                                 | examples already there                                                                                                                       |
 |-----------------------------+-----------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------|
 | [[file:../../my-custom/morevil/][morevil]]                     | muscle memory: keybindings, evil tweaks | jk-escape, q smart-quit binding, TAB/S-TAB windows, SPC TAB next buffer, C-hjkl intercept, SPC w / and w -, SPC s c nohighlight, gx, go |
-| [[file:./][compat/neovim]] (this module) | behavior/system parity                  | [[file:./completion.el][completion.el]], [[file:./visual-aid.el][visual-aid.el]], [[file:./smart-quit.el][smart-quit.el]], [[file:./clipboard.el][clipboard.el]], [[file:./spell.el][spell.el]], [[file:./integration.el][integration.el]] (tmux pane navigation) |
+| [[file:./][compat/neovim]] (this module) | behavior/system parity                  | [[file:./completion.el][completion.el]], [[file:./visual-aid.el][visual-aid.el]], [[file:./smart-quit.el][smart-quit.el]], [[file:./clipboard.el][clipboard.el]], [[file:./spell.el][spell.el]], [[file:./integration.el][integration.el]] (tmux pane navigation), [[file:./insert-pairs.el][insert-pairs.el]] |
 | [[file:../../my-custom/term-enhance/][term-enhance]]                | terminal + multiplexer parity           | ghostel/vterm mux bridge, mw* aliases, q-as-pane-close, C-hjkl insert-state via +compat/window-move-or-tmux                                                  |
 
 # outside emacs (nvim plugin, raw terminal, ...) this table looks ragged:
@@ -36,7 +36,11 @@ daily-use payoff stays in neovim land (see [[*Not porting (deliberately)][not po
 # piped into glow - defined in ../../../../../zsh/my_addons/aliases)
 
 Rule of thumb: a keybinding goes to morevil, a setting/mode goes here, anything
-touching the terminal goes to term-enhance.
+touching the terminal goes to term-enhance. refinement (2026-12-18): morevil is
+for binding tweaks that stand on their own (evil already does the work); when a
+binding exists only to trigger behavior implemented in this module - e.g.
+~]]~/~][~ -> [[file:./insert-pairs.el][insert-pairs.el]] - it stays next to that implementation
+instead of being split off into morevil.
 
 * Phase 1: muscle memory gaps (small, high frequency)
 
@@ -131,6 +135,29 @@ f/t repeat (same trade nvim made); ~;~ still repeats forward.
 nvim: ~<C-A>~/~<C-X>~. ~evil-numbers/inc-at-pt~ / ~dec-at-pt~ in morevil;
 the package was already present transitively but is now declared in
 morevil's packages.el so doom sync cannot autoremove it.
+
+** DONE ~]]~ / ~][~ -> insert brackets without Shift
+nvim: insert-state ~]]~ -> ~(~, ~][~ -> ~{~ (keymaps.lua "no more shift
+key for these!", anti-shift theme in ../../../../../docs/philosophy.md);
+~remap = true~ lets the opener flow through ultimate-autopair's insert
+map so it inserts the closer and puts the cursor between, gated by
+nvim's ~timeoutlen~ like ~jk~. [[file:./insert-pairs.el][insert-pairs.el]]
+emits only the opener (~]]~ -> ~(~, ~][~ -> ~{~) through
+~+neovim/insert-square~, bound over ~]~ and ~[~ in
+~evil-insert-state-map~: smartparens (doom's ~+smartparens~) already
+inserts the closer and leaves point between when it sees a typed
+opener, so no manual closing/cursor code. one command for both keys
+(not a post-self-insert-hook) because smartparens' own hook runs after
+ours and would append a stray ~]~ (~{}]~) on the completing ~[~. gated on
+~+neovim/insert-bracket-pair-delay~ (2x ~evil-escape-delay~, so the two
+brackets need not be typed as fast as ~jk~ and it follows any ~jk~ delay
+customization) so slower typing leaves the literal sequence; ~][~ literal suppresses
+smartparens so it stays ~][~ instead of ~][]~. no shared-prefix chain
+(~]]]/~]]]~) deliberately - that would need lookahead and add latency
+to lone ~]~/~(~, against philosophy.md's "Instant by default".
+pinned by ~parity/insert-bracket-pairs~. (slow literal ~][~ differs
+slightly: emacs suppresses smartparens so it stays ~][~; nvim's
+ultimate-autopair still closes the ~[~ into ~][]~.)
 
 ** TODO ~SPC RET~ -> run macro q
 nvim: ~@q~. Emacs: ~(evil-execute-macro 1 (evil-get-register ?q))~.

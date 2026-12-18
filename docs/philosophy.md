@@ -212,6 +212,12 @@ above - this is that principle's keybinding instance.)
 `K` (emacs) is intentionally unbound - it duplicated `gh`'s job (Doom's
 stock default was `+lookup/documentation`, same command `gh` now carries).
 
+The same treatment applies to insert-mode symbols: typing `]` twice
+inserts `()` and `][` inserts `{}` (nvim insert and emacs evil insert),
+skipping the Shift needed for `(`/`)` and `{`/`}`. It is gated on a
+short delay (like the `jk` escape) so the literal `]]`/`][` remains
+reachable by typing it slower, and the cursor lands between the pair.
+
 ### Trade-offs accepted
 
 - **zsh loses forward repeat-find** (`;` used to repeat the last `f`/`t`

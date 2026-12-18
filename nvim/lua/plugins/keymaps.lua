@@ -23,6 +23,25 @@ local init = function()
   vim.keymap.set('n', 'gn', '<C-I>', { noremap = true, silent = true, desc = 'Go to "new"' })
   vim.keymap.set('n', 'gl', '<C-]>', { noremap = true, silent = true, desc = 'go to the link under the cursor' })
 
+  -- no more shift key for brackets!
+  for _, map in ipairs {
+    -- only the opener is emitted; the closer and cursor placement are expected to come
+    -- from whatever insert map owns that opener (like emacs's smartparens port, see
+    -- ../../../docs/philosophy.md's anti-shift keybindings section). fast/slow gating
+    -- comes from nvim's timeoutlen, like `jk` below.
+    { lhs = ']]', rhs = '(', desc = 'square brackets to parenthesis' },
+    { lhs = '][', rhs = '{', desc = 'square brackets to braces' },
+  } do
+    vim.keymap.set('i', map.lhs, map.rhs, {
+      -- delegate to the opener's own insert mapping - currently
+      -- ultimate-autopair, which inserts the closer and puts the cursor
+      -- between; without such a mapping this just inserts a bare opener
+      remap = true,
+      silent = true,
+      desc = map.desc,
+    })
+  end
+
   -- because `zhou13/vim-easyescape` is too slow on startup
   vim.keymap.set('i', 'jk', '<Esc>', { noremap = true, silent = true, desc = 'shortcut to <Esc>' })
   vim.keymap.set('n', '<Tab>', '<Cmd>wincmd w<CR>', { noremap = true, silent = true, desc = 'go to "next" window' })

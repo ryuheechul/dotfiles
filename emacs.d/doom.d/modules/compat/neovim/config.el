@@ -8,6 +8,8 @@
 (load! "completion")
 ;; Navigate: cursor movement, link following, dashboard menu
 (load! "navigate")
+;; Insert pairs: `]]` / `][` -> `(` / `{` without shift (smartparens closes)
+(load! "insert-pairs")
 ;; Integration: tmux pane navigation (C-hjkl)
 (load! "integration")
 ;; Visual aids: whitespace, fill-column indicator, rainbow brackets, magit-delta

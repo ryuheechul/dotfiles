@@ -259,6 +259,73 @@ feeds keys to the selected window's buffer."
                            "  Hello World From Emacs\n"))))
       (kill-buffer buf))))
 
+(ert-deftest parity/insert-bracket-pairs ()
+  "Insert-state `]]' -> `(' and `][' -> `{' rely on smartparens for the
+closing bracket and cursor placement; fast typing expands, slower typing
+leaves the literal sequence (nvim keymaps.lua anti-shift).
+A real windowed smartparens buffer for `execute-kbd-macro'."
+  (require 'smartparens)
+  (let ((buf (get-buffer-create "*parity-insert-brackets-test*")))
+    (unwind-protect
+        (progn
+          (set-window-buffer (selected-window) buf)
+          (with-current-buffer buf
+            (emacs-lisp-mode)
+            (smartparens-mode 1)
+            (evil-local-mode 1)
+            (evil-insert-state)
+            ;; fast `]]' -> () with point between the parens
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "]]"))
+            (should (equal (buffer-string) "()"))
+            (should (= (point) 2))
+            ;; fast `][' -> {} with point between the braces
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "]["))
+            (should (equal (buffer-string) "{}"))
+            (should (= (point) 2))
+            ;; a key right after the expansion lands inside the pair
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "]]a"))
+            (should (equal (buffer-string) "(a)"))
+            (should (= (point) 3))
+            ;; slow `]]' / `][' stay literal (simulate an expired delay)
+            (let ((+neovim/insert-bracket-pair-delay -1))
+              (erase-buffer)
+              (setq +neovim/insert-bracket-last-time nil)
+              (execute-kbd-macro (kbd "]]"))
+              (should (equal (buffer-string) "]]"))
+              (should (= (point) 3))
+              (erase-buffer)
+              (setq +neovim/insert-bracket-last-time nil)
+              (execute-kbd-macro (kbd "]["))
+              (should (equal (buffer-string) "]["))
+              (should (= (point) 3)))
+            ;; a lone `]' followed by another key just inserts normally
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "]a"))
+            (should (equal (buffer-string) "]a"))
+            (should (= (point) 3))
+            ;; a normal `[' still auto-pairs
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "["))
+            (should (equal (buffer-string) "[]"))
+            (should (= (point) 2))
+            ;; a slow `]' can still start a fresh fast `]]' pair
+            (erase-buffer)
+            (setq +neovim/insert-bracket-last-time nil)
+            (execute-kbd-macro (kbd "]"))
+            (setq +neovim/insert-bracket-last-time (- (float-time) 1))
+            (execute-kbd-macro (kbd "]]"))
+            (should (equal (buffer-string) "]()"))
+            (should (= (point) 3))))
+      (kill-buffer buf))))
+
 (defun parity--corfu-undo-buffer (candidates)
   "Set up a windowed buffer with corfu + evil and a capf offering CANDIDATES.
 `execute-kbd-macro' feeds the selected window's buffer, and corfu needs a

@@ -15,6 +15,10 @@
 ;; vterm-mode/ghostel-mode exclusion pattern used elsewhere
 (setq evil-escape-excluded-major-modes '(vterm-mode ghostel-mode))
 
+;; insert-state `]]' / `][' (no more shift key) lives in
+;; ../../compat/neovim/insert-pairs.el, next to the smartparens behavior it
+;; triggers - see plan.org's rule of thumb there
+
 ;; enables cil, cal, vil, val, dil, dal, yil, yal, etc
 (use-package! evil-textobj-line :after evil)
 
