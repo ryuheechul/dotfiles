@@ -10,22 +10,16 @@ EXT="${filename##*.}"
 # then `$ brew install bash`
 ext="${EXT,,}"
 
-lf_d="${XDG_CONFIG_HOME}/lf"
-glow_sh="${lf_d}/glow.sh"
-
 title() {
   echo '_'"${1}"'_ via **'"${2}"'**: `'"${3}"'`
 
----' | ${glow_sh}
+---' | mdcat --ansi --columns "${4:-${COLUMNS:-80}}"
 }
 
-markdown-via-glow() {
-  function with-glow() {
-    title Markdown glow "${1}"
-    ${glow_sh} "$1"
-  }
-
-  with-glow $1
+markdown-via-mdcat() {
+  local columns="${2:-${COLUMNS:-80}}"
+  title Markdown mdcat "${1}" "${columns}"
+  mdcat --ansi --columns "${columns}" "$1"
 }
 
 org-via-gloworg() {
@@ -108,7 +102,7 @@ file-via-bat() {
 
 case "${ext}" in
 md)
-  markdown-via-glow "${1}"
+  markdown-via-mdcat "$@"
   ;;
 org)
   org-via-gloworg "${1}"

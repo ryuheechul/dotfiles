@@ -83,6 +83,10 @@ export DOCKER_BUILDKIT=1
 export LESS='-j.5 --RAW-CONTROL-CHARS --IGNORE-CASE'
 export SYSTEMD_LESS="${LESS} -FRSXMK" # since systemd tools (i.e. journalctl, systemctl, etc.) ignore `$LESS`
 
+# to keep consistent theme for mdcat regardless of if it's piped or detecting terminal
+# although it's light theme it works well with my dark terminal theme as well as the light one
+export MDCAT_THEME="solarized-light"
+
 # theme for bat
 export BAT_THEME="Solarized (light)"
 # set it as env var here instead of ~/.config/bat/config as the issue is described in the file

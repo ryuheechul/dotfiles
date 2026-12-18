@@ -120,6 +120,7 @@ with pkgs;
     # rich-cli # a command line toolbox for fancy output in the terminal
     hexyl # A command-line hex viewer - to supplement `xxd`, `hexdump`
     glow # markdown render on cli
+    mdcat # cat for markdown
     lf # terminal file manager
     fx # json viewer
     dust # du + rust = dust. Like du but more intuitive - use with `dust`

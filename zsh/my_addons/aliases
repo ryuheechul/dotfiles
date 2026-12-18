@@ -400,6 +400,17 @@ rg ()
 alias rgc='rg -C' # with context
 alias rgc5='rgc 5' # with context value that is 5
 
+mdcat ()
+{
+  # no arguments provided
+  if test $# -eq 0; then
+    mdpick
+    return $?
+  fi
+
+  mdless "$@" # equivalent to `env mdcat --paginate`
+}
+
 alias glow='glow -p -s "$(theme-tone)"'
 # gloworg (render org files via glow) is a real script at
 # ../../bin/path/default/gloworg - not a function here, so that non-shell
