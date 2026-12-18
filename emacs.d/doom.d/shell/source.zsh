@@ -169,8 +169,9 @@ if test -n "${cmd_to_run}"; then
   # (added earlier, e.g. via path_helper) can outrank ~/.nix-profile/bin in
   # $PATH, so a command like `nvim` silently resolves to a stale Homebrew
   # install instead of the nix one - exporting float_nix_path=1 here makes
-  # the child's own .zshenv -> zsh/env -> path/set float nix-profile to the
-  # front, same as a normal interactive shell does
+  # the child's own .zshenv -> zsh/env -> path/set float nix-profile ahead of
+  # those (but below any mise entries it inherited - mise outranks nix), same
+  # as a normal interactive shell does
   float_nix_path=1 exec zsh -c "$cmd_to_run"
 fi
 

@@ -27,7 +27,11 @@ too, as this whole repo's migration to it has shown.
 
 Default order: **nix, then mise, then brew** - each step down trades away a
 bit of "behaves the same everywhere" for something the level above can't
-give you, so only drop a level when the level above genuinely doesn't fit:
+give you, so only drop a level when the level above genuinely doesn't fit.
+This is about where to install a tool from, not about runtime precedence: in
+`$PATH` mise outranks nix (see `../zsh/path/set-basic`'s `float-to-front`),
+so when a tool does end up present in both, the mise copy is the one that
+runs.
 
 1. **nix** first, always - reproducible, works the same on
    darwin/Linux/WSL, and is what most of `nix/pkgs/` and `nix/home/`
