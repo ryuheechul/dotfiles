@@ -10,13 +10,13 @@ with pkgs;
 rustPlatform.buildRustPackage rec {
   # https://github.com/jmmv/ssh-agent-switcher/
   pname = "ssh-agent-switcher";
-  version = "ssh-agent-switcher-1.0.2";
+  version = "ssh-agent-switcher-1.0.3";
   src = fetchFromGitHub {
     owner = "jmmv";
     repo = pname;
     rev = version;
 
-    hash = "sha256-XAIupGVU8D4tmZXZ3/5lKiHbvBlxgNQXL0T9Htp7Zmo=";
+    hash = "sha256-vxms3W6svVzTHrYunajHInVeH7OTo8mgGT1z4YpXyGA=";
   };
-  cargoHash = "sha256-dbeUye20E2nQcJPyUCpZT68T95dopgoIlBm8rOoaZ6Y=";
+  cargoHash = "sha256-gmeqX/vp3RrYYRsroZn9GpY9whA62c3Kx6KZidvXEn4=";
 }
