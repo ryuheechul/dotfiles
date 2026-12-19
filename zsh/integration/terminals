@@ -16,9 +16,12 @@ elif test "${TERM_PROGRAM}" = "iTerm.app"; then
   export UNSET_HOST_ALWAYS_USE_TMUX=1
 fi
 
+# herdr panes inherit env from its server: clear both flags so they reload,
+# including MY_BASIC (see ../zshrc for why it must go with ALL)
 if test -n "${HERDR_ENV}"; then
   unset HOST_ALWAYS_USE_TMUX
   unset ALL_MY_ZSH_STUFF_LOADED
+  unset MY_BASIC_ZSH_STUFF_LOADED
 fi
 
 # this is technically not a terminal but to handle devenv shell (or via a hook)

@@ -23,7 +23,10 @@ source "${my_zsh_d}/integration/terminals"
 
 # escape hatches for editors (that can be opened via/and inside shell) that has has its own terminal emulator that runs will run this shell
 test -z "${IGNORE_UNSET_MY_BASIC_ZSH_STUFF_LOADED}" && test -n "${UNSET_MY_BASIC_ZSH_STUFF_LOADED}" && unset MY_BASIC_ZSH_STUFF_LOADED && unset UNSET_MY_BASIC_ZSH_STUFF_LOADED
-test -z "${IGNORE_UNSET_ALL_MY_ZSH_STUFF_LOADED}"   && test -n "${UNSET_ALL_MY_ZSH_STUFF_LOADED}"   && unset ALL_MY_ZSH_STUFF_LOADED   && unset UNSET_ALL_MY_ZSH_STUFF_LOADED
+# UNSET_ALL means reload the full config, so clear MY_BASIC too: shell state
+# like functions and keybindings is per-process, so a child shell inheriting
+# MY_BASIC would skip basic setup (e.g. compinit) while still loading addons
+test -z "${IGNORE_UNSET_ALL_MY_ZSH_STUFF_LOADED}"   && test -n "${UNSET_ALL_MY_ZSH_STUFF_LOADED}"   && unset ALL_MY_ZSH_STUFF_LOADED MY_BASIC_ZSH_STUFF_LOADED && unset UNSET_ALL_MY_ZSH_STUFF_LOADED
 test -z "${IGNORE_UNSET_HOST_ALWAYS_USE_TMUX}"      && test -n "${UNSET_HOST_ALWAYS_USE_TMUX}"      && unset HOST_ALWAYS_USE_TMUX      && unset UNSET_HOST_ALWAYS_USE_TMUX
 
 unset IGNORE_UNSET_MY_BASIC_ZSH_STUFF_LOADED
@@ -62,13 +65,6 @@ if [ -z "$MY_BASIC_ZSH_STUFF_LOADED" ] || [ -n "$FORCE_LOAD_MY_ZSH_STUFF" ]; the
 
   # enable reverse-i-search
   bindkey '^R' history-incremental-search-backward
-
-  # initialize completion before zinit/znap shadow compdef;
-  # when ~/.zcompdump is present this only loads the dump (fast), if it is
-  # missing (e.g. a fresh host) compinit rescans fpath to rebuild it - and runs
-  # `compaudit` first, which flags group/world-writable fpath dirs; run
-  # `compaudit` by hand to inspect what it considers insecure
-  autoload -U compinit && compinit
 
   export MY_BASIC_ZSH_STUFF_LOADED=1
 fi
@@ -126,6 +122,21 @@ function _tag_zshrc {
   echo zshrc $1
   date +%s%N
 }
+
+# initialize completion before zinit/znap shadow compdef;
+# placed after the early-return guards so shells that skip the rest of zshrc
+# do not pay for it;
+# run based on compdef presence, not the exported MY_BASIC flag: shell
+# functions are per-process, so a child shell (herdr/ssh/tmux...) inherits the
+# flag but not compdef, and would otherwise skip compinit while still loading
+# zinit - then zicdreplay fails with "compinit hasn't been loaded";
+# when ~/.zcompdump is present this only loads the dump (fast), if it is
+# missing (e.g. a fresh host) compinit rescans fpath to rebuild it - and runs
+# `compaudit` first, which flags group/world-writable fpath dirs; run
+# `compaudit` by hand to inspect what it considers insecure
+if (( ! $+functions[compdef] )); then
+  autoload -U compinit && compinit
+fi
 
 ## addons
 
