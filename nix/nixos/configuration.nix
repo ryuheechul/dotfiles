@@ -25,6 +25,10 @@ in
   imports = [
     # Include the default configuration that is generated on installation as a good default
     /etc/nixos/configuration.nix # will import `/etc/nixos/hardware-configuration.nix` too
+    # symlink to ../../darwin/modules/binary-caches.nix; the real file lives
+    # inside the darwin flake tree because a flake can only import files
+    # within its own root
+    ./modules/binary-caches.nix
   ];
 
   # https://nixos.wiki/wiki/NTP

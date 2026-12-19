@@ -9,6 +9,9 @@
     # - `security.pam.sshAgentAuth`
     # - `security.pam.sshAgentAuthKeys`
     ../modules/security/pam-ssh-agent-keys.nix
+    # binary caches shared with nixos (lives here because the darwin flake
+    # can only import files inside its own tree)
+    ../modules/binary-caches.nix
   ];
 
   system.primaryUser = username;
@@ -80,8 +83,9 @@
   # `user` is required for `sshAgentAuthKeys` to work
   security.pam.sshAgentAuthKeys.user = username;
 
-  # for devenv to use cachix cache
   nix.settings = {
+    # trusted user so devenv can register per-project cachix caches through
+    # the daemon (default pull cache is in ../modules/binary-caches.nix)
     trusted-users = [
       username
     ];

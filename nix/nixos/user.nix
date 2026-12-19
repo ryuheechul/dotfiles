@@ -77,9 +77,11 @@ in
   # to set this to each module at ./recipes/[module].nix and ./mix-and-match.nix
   # similar to how this file can accept username and return importable module
   users.users."${username}" = user;
+  # trusted user so devenv can register per-project cachix caches through
+  # the daemon (default pull cache is in ./modules/binary-caches.nix)
   nix.settings.trusted-users = [
     username
-  ]; # for devenv to use cachix cache
+  ];
   programs._1password-gui.polkitPolicyOwners =
     pkgs.lib.optionals config.programs._1password-gui.enable
       [ username ];
