@@ -12,4 +12,10 @@
   # better security with disabling password auth on login
   # comment out in case temporarily allowing password auth
   services.openssh.settings.PasswordAuthentication = false;
+
+  # let clients pass their terminal identity through to the login shell
+  services.openssh.settings.AcceptEnv = [
+    "LC_TERMINAL"
+    "LC_TERMINAL_VERSION"
+  ];
 }

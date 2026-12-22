@@ -45,6 +45,16 @@ function is-in-tmux() {
 function can-use-tmux () {
   ! is-in-tmux
 }
+# clients may opt out of automatic mux attachment with a non-empty NO_AUTO_MUX;
+# read it once and drop it so nested ssh sessions do not inherit it
+auto_mux_disabled="${NO_AUTO_MUX:+true}"
+unset NO_AUTO_MUX
+function is-auto-mux-disabled () {
+  test -n "${auto_mux_disabled}"
+}
+function should-use-tmux () {
+  can-use-tmux && ! is-auto-mux-disabled
+}
 
 function should-use-zellij () {
   # not using zellij until the issue below is resolved
@@ -52,7 +62,7 @@ function should-use-zellij () {
   return -1
 
   # consider opening `zellij` only if not running under `tmux` already and not connected via mosh
-  can-use-tmux && ! is-connected-via-mosh
+  can-use-tmux && ! is-auto-mux-disabled && ! is-connected-via-mosh
   # why not with mosh though?
   # - with mosh, x11 forwarding would not work
   # - with zellij, osc 52 (pasting) would not work at the moment
@@ -107,7 +117,7 @@ if should-use-zellij; then
       echo 'Attempting to attach to zellij session and this might fail as zellij might be not stable'
       exec-zellij
     }
-elif can-use-tmux; then
+elif should-use-tmux; then
   exec-tmux
 elif is-in-tmux; then
   tmux set status-position bottom

@@ -65,6 +65,11 @@ with pkgs;
 ++ ifEnv "MY_NIX_EXTRA_GHOSTTY" [
   ghostty # Fast, native, feature-rich terminal emulator pushing modern features
 ]
+# remote shells may advertise TERM=xterm-ghostty; install just the terminfo
+# output on hosts without the GUI (the GUI already has it)
+++ pkgs.lib.optionals (!(checkEnv "MY_NIX_EXTRA_GHOSTTY")) [
+  ghostty.terminfo
+]
 ++ ifEnv "MY_NIX_EXTRA_HIRED" [
   hired # A modern take on 'ed'
 ]

@@ -22,6 +22,16 @@ SHELL=$(which zsh)
 # set it `default` as default sessions name when no name is given
 session_name="${1:-default}"
 
+# warn before tmux prints an opaque failure and the session closes
+if command -v infocmp >/dev/null 2>&1 && ! infocmp "${TERM}" >/dev/null 2>&1; then
+  printf >&2 '\ntmux-attach-or-new: no terminfo entry found for TERM=%s\n' "${TERM:-unset}"
+  printf >&2 '  TERMINFO=%s\n' "${TERMINFO:-unset}"
+  printf >&2 '  TERMINFO_DIRS=%s\n' "${TERMINFO_DIRS:-unset}"
+  printf >&2 '  sleeping 5s so the error stays visible...\n'
+  sleep 5
+  exit 1
+fi
+
 # recommended via https://stackoverflow.com/a/49134974/1570165
 exec tmux -u new-session -A -s "${session_name}"
 # adding `-u` for:
