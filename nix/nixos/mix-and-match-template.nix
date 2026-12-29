@@ -20,6 +20,7 @@ username:
     # ./recipes/podman-rootful-docker.nix
     ./recipes/podman.nix
     # ./recipes/podman-machine.nix
+    # ./recipes/k3s.nix
     ./recipes/libvirt.nix
     ./recipes/quickemu.nix
     ./recipes/incus.nix
