@@ -55,6 +55,7 @@ return function()
       'json',
       'json5',
       'julia',
+      'just',
       'kdl',
       'kotlin',
       'llvm',
