@@ -85,16 +85,32 @@ exec-tmux () {
   SSH_TTY= UNSET_ALL_MY_ZSH_STUFF_LOADED=1 exec "${my_dot_d}/bin/terminal/tmux-attach-or-new.sh" ssh
 }
 
-if test -n "${SSH_AUTH_SOCK}"; then
+# set up ssh-agent-switcher
+if ! is-in-tmux && test -n "${SSH_AUTH_SOCK}"; then
+  # needs below since ssh-agent-switcher 1.0.3 may have a bug not working well when there are many stale sockets
+  ssh-agent -u # clean up stale sockets
+
   if command -v ssh-agent-switcher >/dev/null; then
     # https://github.com/jmmv/ssh-agent-switcher/
     proxy_auth_sock="/tmp/ssh-agent.${USER}"
     # just in case the sock was deleted while the daemon was running
     if ! test -S "${proxy_auth_sock}"; then
-      pkill -f ssh-agent-switcher || true
+      pkill --parent 1 -f ssh-agent-switcher || true
     fi
+
+    # remove stale socket if no process is using
+    if ! pgrep --parent 1 -f ssh-agent-switcher >/dev/null; then
+      rm -f "${proxy_auth_sock}"
+    fi
+
     ssh-agent-switcher --daemon 2>/dev/null || true
-    export SSH_AUTH_SOCK="${proxy_auth_sock}"
+
+    if test -S "${proxy_auth_sock}"; then
+      export SSH_AUTH_SOCK="${proxy_auth_sock}"
+    else
+      echo "WARN: still no proxy sock"
+      sleep 2
+    fi
   fi
 fi
 
